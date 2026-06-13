@@ -4,13 +4,13 @@ import {
   META_LIBRARY,
   ROUND_COUNT,
   ROUND_SECONDS,
-} from "./library.js";
+} from "./library.js?v=3";
 import {
   CLICKABLE_COUNTRIES,
   distanceBetween,
   loadWorld,
   mountMap,
-} from "./map.js";
+} from "./map.js?v=3";
 
 const app = document.getElementById("app");
 

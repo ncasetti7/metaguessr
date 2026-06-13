@@ -269,10 +269,24 @@ export function mountMap(container, opts) {
   });
 
   svg.addEventListener("pointerup", (e) => {
-    svg.releasePointerCapture(e.pointerId);
+    try { svg.releasePointerCapture(e.pointerId); } catch { /* capture may already be lost */ }
     drag = null;
     if (pendingPick) { onPick(pendingPick); pendingPick = null; }
   });
+
+  svg.addEventListener("pointercancel", () => {
+    drag = null;
+    pendingPick = null;
+  });
+
+  // Fallback: a plain click also selects, in case pointer events behave
+  // unexpectedly on a given browser. didPan guards against drag-then-release.
+  if (interactive) {
+    svg.addEventListener("click", (e) => {
+      const path = e.target.closest("[data-country]");
+      if (path && !drag) onPick(path.dataset.country);
+    });
+  }
 
   applyView(view);
 }
