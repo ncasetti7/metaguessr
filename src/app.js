@@ -18,6 +18,8 @@ const state = {
   dailyKey: utcDayKey(),
   dailyResult: null,
   phase: "idle",   // idle | loading | playing | result | final | dailyComplete
+  mode: "daily",   // "daily" | "practice"
+  practiceSeed: 0,
   session: [],
   roundIndex: 0,
   guess: null,      // selected country name (before submit)
@@ -54,6 +56,7 @@ function loadDailyResult(dayKey) {
 }
 
 function saveDailyResult() {
+  if (state.mode === "practice") return null;
   const total = state.scores.reduce((s, r) => s + r.points, 0);
   const result = {
     dayKey: state.dailyKey,
@@ -69,10 +72,12 @@ function saveDailyResult() {
 
 // ── Game flow ─────────────────────────────────────────────────────────────────
 
-async function startGame() {
+async function startGame(mode = "daily") {
+  state.mode = mode;
   state.dailyKey = utcDayKey();
   state.dailyResult = loadDailyResult(state.dailyKey);
-  if (state.dailyResult) {
+
+  if (mode === "daily" && state.dailyResult) {
     state.phase = "dailyComplete";
     render();
     return;
@@ -92,9 +97,10 @@ async function startGame() {
   }
 
   const active = META_LIBRARY.filter((m) => m.country && CLICKABLE_COUNTRIES.has(m.country));
-  state.session = seededShuffle(active, hashString(state.dailyKey)).slice(
-    0, Math.min(ROUND_COUNT, active.length)
-  );
+  const seed = mode === "daily"
+    ? hashString(state.dailyKey)
+    : (state.practiceSeed = Date.now() & 0xffffffff);
+  state.session = seededShuffle(active, seed).slice(0, Math.min(ROUND_COUNT, active.length));
   state.roundIndex = 0;
   state.guess = null;
   state.scores = [];
@@ -196,7 +202,7 @@ function renderStart() {
         <p>Spot the GeoGuessr tell — guess the country on the map. ${ROUND_COUNT} rounds, ${ROUND_SECONDS}s each.</p>
         ${result ? `
           <div class="already-played">
-            <p class="eyebrow">Already played today</p>
+            <p class="eyebrow">Today's result</p>
             <div class="daily-total">
               <strong>${result.total.toLocaleString()}</strong>
               <span>/ ${result.maxTotal.toLocaleString()}</span>
@@ -208,12 +214,14 @@ function renderStart() {
                   <strong class="${s.correct ? "pts-correct" : "pts-wrong"}">${s.points.toLocaleString()}</strong>
                 </div>`).join("")}
             </div>
-            <p class="next-unlock">Next challenge in ${timeUntilNextUtcDay()}</p>
+            <p class="next-unlock">Next daily challenge in ${timeUntilNextUtcDay()}</p>
           </div>
-        ` : `<button class="primary-button" data-start>Start today's quiz</button>`}
+        ` : `<button class="primary-button" data-start>Start today's challenge</button>`}
+        <button class="practice-button" data-practice>Practice mode</button>
       </section>
     </main>`;
-  app.querySelector("[data-start]")?.addEventListener("click", startGame);
+  app.querySelector("[data-start]")?.addEventListener("click", () => startGame("daily"));
+  app.querySelector("[data-practice]").addEventListener("click", () => startGame("practice"));
 }
 
 function renderLoading() {
@@ -228,28 +236,33 @@ function renderLoading() {
 }
 
 function renderFinal() {
-  const result = state.dailyResult || {
-    scores: state.scores,
-    total: state.scores.reduce((s, r) => s + r.points, 0),
-    maxTotal: state.scores.length * MAX_POINTS_PER_ROUND,
-  };
-  const correct = result.scores.filter((s) => s.correct).length;
+  const scores = state.scores;
+  const total = scores.reduce((s, r) => s + r.points, 0);
+  const maxTotal = scores.length * MAX_POINTS_PER_ROUND;
+  const correct = scores.filter((s) => s.correct).length;
+  const isPractice = state.mode === "practice";
   app.innerHTML = `
     <main class="start-screen">
       <section class="start-copy">
-        <p class="eyebrow">Quiz complete</p>
-        <h1>${result.total.toLocaleString()} <span class="total-denom">/ ${result.maxTotal.toLocaleString()}</span></h1>
-        <p>${correct}/${result.scores.length} correct</p>
+        <p class="eyebrow">${isPractice ? "Practice" : "Daily challenge"} complete</p>
+        <h1>${total.toLocaleString()} <span class="total-denom">/ ${maxTotal.toLocaleString()}</span></h1>
+        <p>${correct}/${scores.length} correct</p>
         <div class="score-list">
-          ${result.scores.map((s) => `
+          ${scores.map((s) => `
             <div class="score-row">
               <span>${s.flag} ${escHtml(s.country)}</span>
               <strong class="${s.correct ? "pts-correct" : "pts-wrong"}">${s.correct ? "✓" : "✗"} ${s.points.toLocaleString()}</strong>
             </div>`).join("")}
         </div>
-        <p class="final-note">Saved for ${state.dailyKey} UTC.</p>
+        ${isPractice
+          ? `<button class="primary-button" data-practice style="margin-top:16px">Play again</button>
+             <button class="practice-button" data-home style="margin-top:8px">← Back to home</button>`
+          : `<p class="final-note">Saved for ${state.dailyKey} UTC.</p>
+             <button class="practice-button" data-practice style="margin-top:16px">Try practice mode</button>`}
       </section>
     </main>`;
+  app.querySelector("[data-practice]")?.addEventListener("click", () => startGame("practice"));
+  app.querySelector("[data-home]")?.addEventListener("click", () => { state.phase = "idle"; render(); });
 }
 
 function renderGame() {
@@ -269,7 +282,7 @@ function renderGame() {
           <strong>${state.roundIndex + 1} / ${state.session.length}</strong>
         </div>
         <div class="hud-block hud-category">
-          <span>Category</span>
+          <span>${state.mode === "practice" ? "Practice" : "Category"}</span>
           <strong>${escHtml(round.category)}</strong>
         </div>
         <div class="hud-block hud-timer ${!isResult && state.remaining <= 10 ? "timer-urgent" : ""}">

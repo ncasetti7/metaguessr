@@ -243,19 +243,22 @@ export function mountMap(container, opts) {
     applyView(zoomView(getView(), focus, e.deltaY < 0 ? 1.3 : 1 / 1.3));
   }, { passive: false });
 
-  let drag = null, didPan = false;
+  // Read the target country at pointerdown — BEFORE setPointerCapture redirects
+  // e.target on subsequent events to the SVG element itself.
+  let drag = null, pendingPick = null;
 
   svg.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
+    const path = e.target.closest("[data-country]");
+    pendingPick = interactive && path ? path.dataset.country : null;
     drag = { cx: e.clientX, cy: e.clientY, view: getView() };
-    didPan = false;
     svg.setPointerCapture(e.pointerId);
   });
 
   svg.addEventListener("pointermove", (e) => {
     if (!drag) return;
     const dx = e.clientX - drag.cx, dy = e.clientY - drag.cy;
-    if (Math.abs(dx) + Math.abs(dy) > 3) didPan = true;
+    if (Math.abs(dx) + Math.abs(dy) > 4) pendingPick = null; // pan, not click
     const rect = svg.getBoundingClientRect();
     const v = drag.view;
     applyView(clampView({
@@ -268,15 +271,8 @@ export function mountMap(container, opts) {
   svg.addEventListener("pointerup", (e) => {
     svg.releasePointerCapture(e.pointerId);
     drag = null;
+    if (pendingPick) { onPick(pendingPick); pendingPick = null; }
   });
-
-  if (interactive) {
-    svg.addEventListener("click", (e) => {
-      if (didPan) { didPan = false; return; }
-      const path = e.target.closest("[data-country]");
-      if (path) onPick(path.dataset.country);
-    });
-  }
 
   applyView(view);
 }

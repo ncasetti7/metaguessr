@@ -82,6 +82,18 @@ h1 {
 }
 .primary-button:hover { background: var(--gold-strong); }
 
+.practice-button {
+  display: block;
+  margin: 10px auto 0;
+  padding: 10px 24px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+}
+.practice-button:hover { color: var(--paper); border-color: var(--paper); }
+
 .already-played {
   margin-top: 4px;
   border: 1px solid var(--line);
