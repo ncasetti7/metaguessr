@@ -4,13 +4,12 @@ export const MAX_POINTS_PER_ROUND = 5000;
 export const DAILY_RESULT_PREFIX = "metaguessr.dailyResult.v1:";
 
 // Distance scoring: points = MAX * exp(-distanceKm / SCORE_DECAY_KM).
-// Exact country = 0 km = full points; a neighbouring country still scores well.
 export const SCORE_DECAY_KM = 2000;
-// Each guess beyond the first reduces the round's points by this fraction.
 export const MULTI_GUESS_PENALTY = 0.2;
 
 // Each meta lists every country its visual tell applies to (1+). Near-identical
-// metas were grouped; a tell shared by >5 countries was dropped as too generic.
+// metas were grouped; tells shared by >5 countries (or generic non-tells like
+// plain yellow plates / yellow-center road lines) were dropped.
 export const META_LIBRARY = [
   {
     "id": "06c66a77-c65b-4dab-8ca1-b7f77c3fee03",
@@ -1553,21 +1552,6 @@ export const META_LIBRARY = [
     ]
   },
   {
-    "id": "426e623c-77df-40e8-85d6-5ae8f822020b",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/426e623c-77df-40e8-85d6-5ae8f822020b.jpg",
-    "description": "In Nigera's generation 3 coverage, you can sometimes see the Google car's roof rack. It sometimes shows the yellow-and-black rack pattern, which is unique to Nigeria.",
-    "category": "Google Car",
-    "countries": [
-      {
-        "name": "Nigeria",
-        "flag": "🇳🇬"
-      }
-    ],
-    "memberIds": [
-      "426e623c-77df-40e8-85d6-5ae8f822020b"
-    ]
-  },
-  {
     "id": "4465e13f-21e4-42db-a7f3-a188caf77265",
     "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/4465e13f-21e4-42db-a7f3-a188caf77265.jpg",
     "description": "The Jordan car is black if you pan down. This contrasts the white car of the UAE.",
@@ -1783,21 +1767,6 @@ export const META_LIBRARY = [
     ]
   },
   {
-    "id": "68df6658-3860-4726-ac5a-431b253d9136",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/68df6658-3860-4726-ac5a-431b253d9136.jpg",
-    "description": "If you pan down in the US Virgin Islands, you will see a bulky ute (pick-up truck) that has the bars visible and a tray in the rear.",
-    "category": "Google Car",
-    "countries": [
-      {
-        "name": "U.S. Virgin Islands",
-        "flag": "🇻🇮"
-      }
-    ],
-    "memberIds": [
-      "68df6658-3860-4726-ac5a-431b253d9136"
-    ]
-  },
-  {
     "id": "6a85c58e-10ee-405b-9877-499732310389",
     "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/6a85c58e-10ee-405b-9877-499732310389.jpg",
     "description": "The bars underneath the Street View car and side view mirrors are visible in many parts of Bangladesh however they don’t appear everywhere.",
@@ -1933,21 +1902,6 @@ export const META_LIBRARY = [
     ]
   },
   {
-    "id": "9877a80e-2240-4c17-a663-a8637434045f",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/9877a80e-2240-4c17-a663-a8637434045f.jpg",
-    "description": "In Senegal's generation 3 coverage, you can see the Google car's roof rack.",
-    "category": "Google Car",
-    "countries": [
-      {
-        "name": "Senegal",
-        "flag": "🇸🇳"
-      }
-    ],
-    "memberIds": [
-      "9877a80e-2240-4c17-a663-a8637434045f"
-    ]
-  },
-  {
     "id": "9d1d2c33-8769-4deb-993f-38cc3bcc37c5",
     "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/9d1d2c33-8769-4deb-993f-38cc3bcc37c5.jpg",
     "description": "Qatar features a white truck beneath you, similar to the UAE and Senegal.",
@@ -1975,21 +1929,6 @@ export const META_LIBRARY = [
     ],
     "memberIds": [
       "ad14cdb1-204d-4c71-ada5-4e9b8b70a02a"
-    ]
-  },
-  {
-    "id": "b116d6a0-165b-4651-a483-30b519e0e872",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/b116d6a0-165b-4651-a483-30b519e0e872.jpg",
-    "description": "If you pan down in Christmas Island, you will see the tray of a ute (pick-up truck). The tray is a light silver colour.",
-    "category": "Google Car",
-    "countries": [
-      {
-        "name": "Christmas Island",
-        "flag": "🇨🇽"
-      }
-    ],
-    "memberIds": [
-      "b116d6a0-165b-4651-a483-30b519e0e872"
     ]
   },
   {
@@ -2908,21 +2847,6 @@ export const META_LIBRARY = [
     ]
   },
   {
-    "id": "00f219bd-10bb-48d1-b8e4-b6d56db3631e",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/00f219bd-10bb-48d1-b8e4-b6d56db3631e.jpg",
-    "description": "Luxembourg uses yellow license plates (front and back) with the EU strip on the left side.",
-    "category": "License Plate",
-    "countries": [
-      {
-        "name": "Luxembourg",
-        "flag": "🇱🇺"
-      }
-    ],
-    "memberIds": [
-      "00f219bd-10bb-48d1-b8e4-b6d56db3631e"
-    ]
-  },
-  {
     "id": "02aa445a-9d05-4957-a613-169dfc352776",
     "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/02aa445a-9d05-4957-a613-169dfc352776.jpg",
     "description": "Standard license plates in Brazil are either entirely white (pre-2018) or white with a blue strip on top.",
@@ -2935,21 +2859,6 @@ export const META_LIBRARY = [
     ],
     "memberIds": [
       "02aa445a-9d05-4957-a613-169dfc352776"
-    ]
-  },
-  {
-    "id": "03854c08-b375-4228-b8b3-87eb7d097f25",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/03854c08-b375-4228-b8b3-87eb7d097f25.jpg",
-    "description": "In Ukraine (and Russia) public transport vehicles have yellow license plates.",
-    "category": "License Plate",
-    "countries": [
-      {
-        "name": "Ukraine",
-        "flag": "🇺🇦"
-      }
-    ],
-    "memberIds": [
-      "03854c08-b375-4228-b8b3-87eb7d097f25"
     ]
   },
   {
@@ -3013,26 +2922,6 @@ export const META_LIBRARY = [
     ]
   },
   {
-    "id": "1b158481-b7dc-4601-82d8-961b25350ed3",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/1b158481-b7dc-4601-82d8-961b25350ed3.jpg",
-    "description": "Laos typically has yellow license plates.",
-    "category": "License Plate",
-    "countries": [
-      {
-        "name": "Colombia",
-        "flag": "🇨🇴"
-      },
-      {
-        "name": "Laos",
-        "flag": "🇱🇦"
-      }
-    ],
-    "memberIds": [
-      "1b158481-b7dc-4601-82d8-961b25350ed3",
-      "68320a4d-0903-4ab6-bf0c-e9c0121afdef"
-    ]
-  },
-  {
     "id": "20965f8a-c678-415e-97a6-7ee0aef82263",
     "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/20965f8a-c678-415e-97a6-7ee0aef82263.jpg",
     "description": "Tunisia has black plates that are narrow and long.",
@@ -3048,36 +2937,6 @@ export const META_LIBRARY = [
     ]
   },
   {
-    "id": "2911d3c0-de2a-49d5-9c7e-b2e7621603aa",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/2911d3c0-de2a-49d5-9c7e-b2e7621603aa.jpg",
-    "description": "Japan often has yellow plates.",
-    "category": "License Plate",
-    "countries": [
-      {
-        "name": "Japan",
-        "flag": "🇯🇵"
-      }
-    ],
-    "memberIds": [
-      "2911d3c0-de2a-49d5-9c7e-b2e7621603aa"
-    ]
-  },
-  {
-    "id": "35de4003-a19d-4437-85fa-6c36cdf54e46",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/35de4003-a19d-4437-85fa-6c36cdf54e46.jpg",
-    "description": "Commercial vehicles in Ghana have yellow license plates and are pretty common.",
-    "category": "License Plate",
-    "countries": [
-      {
-        "name": "Ghana",
-        "flag": "🇬🇭"
-      }
-    ],
-    "memberIds": [
-      "35de4003-a19d-4437-85fa-6c36cdf54e46"
-    ]
-  },
-  {
     "id": "36aef52a-d796-45ce-a920-93eec7d16214",
     "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/36aef52a-d796-45ce-a920-93eec7d16214.jpg",
     "description": "Switzerland is one of the rare European countries that lack the blue vertical stripe of Europe on their license plates. Front Swiss license plates are typically less elongated than the rest of Europe.",
@@ -3090,21 +2949,6 @@ export const META_LIBRARY = [
     ],
     "memberIds": [
       "36aef52a-d796-45ce-a920-93eec7d16214"
-    ]
-  },
-  {
-    "id": "3bb70338-94cf-471c-a7d9-e43d67eb38a5",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/3bb70338-94cf-471c-a7d9-e43d67eb38a5.jpg",
-    "description": "In Denmark, commercial vehicles feature yellow license plates on the front and back, while regular vehicles have standard European white plates with a blue stripe on the left.",
-    "category": "License Plate",
-    "countries": [
-      {
-        "name": "Denmark",
-        "flag": "🇩🇰"
-      }
-    ],
-    "memberIds": [
-      "3bb70338-94cf-471c-a7d9-e43d67eb38a5"
     ]
   },
   {
@@ -3170,36 +3014,6 @@ export const META_LIBRARY = [
     ],
     "memberIds": [
       "5a47bdd1-cf16-4d6d-9cf9-3583e61f3fb0"
-    ]
-  },
-  {
-    "id": "5fe6bebe-e9b3-4817-be5d-e42747b925f6",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/5fe6bebe-e9b3-4817-be5d-e42747b925f6.jpg",
-    "description": "Cars in Puerto Rico typically have no front license plate.",
-    "category": "License Plate",
-    "countries": [
-      {
-        "name": "Puerto Rico",
-        "flag": "🇵🇷"
-      }
-    ],
-    "memberIds": [
-      "5fe6bebe-e9b3-4817-be5d-e42747b925f6"
-    ]
-  },
-  {
-    "id": "69491581-eac9-4d7b-b894-7dc6b8189da3",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/69491581-eac9-4d7b-b894-7dc6b8189da3.jpg",
-    "description": "In Hungary, commercial vehicles like taxis and some trucks have yellow license plates, while regular vehicles use standard European plates.",
-    "category": "License Plate",
-    "countries": [
-      {
-        "name": "Hungary",
-        "flag": "🇭🇺"
-      }
-    ],
-    "memberIds": [
-      "69491581-eac9-4d7b-b894-7dc6b8189da3"
     ]
   },
   {
@@ -3298,26 +3112,6 @@ export const META_LIBRARY = [
     ]
   },
   {
-    "id": "78b3a8c1-780e-4768-8426-c1f94b34106b",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/78b3a8c1-780e-4768-8426-c1f94b34106b.jpg",
-    "description": "In Thailand, standard vehicles have white license plates, and commercial vehicles have yellow license plates.",
-    "category": "License Plate",
-    "countries": [
-      {
-        "name": "Greece",
-        "flag": "🇬🇷"
-      },
-      {
-        "name": "Thailand",
-        "flag": "🇹🇭"
-      }
-    ],
-    "memberIds": [
-      "78b3a8c1-780e-4768-8426-c1f94b34106b",
-      "c718a7fa-ad6c-470e-8c8b-06b9c49e96a3"
-    ]
-  },
-  {
     "id": "7c13e9bd-38cd-4005-9f64-b5ad935aa21b",
     "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/7c13e9bd-38cd-4005-9f64-b5ad935aa21b.jpg",
     "description": "Before 2016, Croatia used purely white license plates. In 2016, they switched to European-style plates with a blue stripe on the left. However, not all Street View coverage in Croatia is updated, so many vehicles still display the older, white, long plates.",
@@ -3330,21 +3124,6 @@ export const META_LIBRARY = [
     ],
     "memberIds": [
       "7c13e9bd-38cd-4005-9f64-b5ad935aa21b"
-    ]
-  },
-  {
-    "id": "850dc484-ca64-4250-bc12-90acc65e2401",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/850dc484-ca64-4250-bc12-90acc65e2401.jpg",
-    "description": "In the state of New South Wales, Australia, some cars feature yellow license plates, which are displayed on both the front and rear of the vehicle.",
-    "category": "License Plate",
-    "countries": [
-      {
-        "name": "Australia",
-        "flag": "🇦🇺"
-      }
-    ],
-    "memberIds": [
-      "850dc484-ca64-4250-bc12-90acc65e2401"
     ]
   },
   {
@@ -3498,21 +3277,6 @@ export const META_LIBRARY = [
     ]
   },
   {
-    "id": "dbca9351-b004-4573-960d-b8536254a6b1",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/dbca9351-b004-4573-960d-b8536254a6b1.jpg",
-    "description": "Chilean taxis and commercial vehicles have orange license plates.",
-    "category": "License Plate",
-    "countries": [
-      {
-        "name": "Chile",
-        "flag": "🇨🇱"
-      }
-    ],
-    "memberIds": [
-      "dbca9351-b004-4573-960d-b8536254a6b1"
-    ]
-  },
-  {
     "id": "f6634802-7f86-45c7-888c-d6893be5312d",
     "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/f6634802-7f86-45c7-888c-d6893be5312d.jpg",
     "description": "Kyrgyzstan plates typically have a red vertical stripe on the left side of the plate.",
@@ -3530,21 +3294,6 @@ export const META_LIBRARY = [
     "memberIds": [
       "e48635d8-9bea-4f3a-b0c2-33edbf2d7fb5",
       "f6634802-7f86-45c7-888c-d6893be5312d"
-    ]
-  },
-  {
-    "id": "e73630f3-3500-4854-b117-79997b0646ae",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/e73630f3-3500-4854-b117-79997b0646ae.jpg",
-    "description": "Cars sometimes lack a front license plate in the southeastern US, extending up to Michigan and across southern states to Arizona.",
-    "category": "License Plate",
-    "countries": [
-      {
-        "name": "United States of America (USA)",
-        "flag": "🇺🇸"
-      }
-    ],
-    "memberIds": [
-      "e73630f3-3500-4854-b117-79997b0646ae"
     ]
   },
   {
@@ -3575,21 +3324,6 @@ export const META_LIBRARY = [
     ],
     "memberIds": [
       "e93f913d-d51d-408e-9217-f73d44322bba"
-    ]
-  },
-  {
-    "id": "eb071d45-4f26-4a3d-a35f-1d99a2010a67",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/eb071d45-4f26-4a3d-a35f-1d99a2010a67.jpg",
-    "description": "In Ecuador, commercial vehicles have license plates that are either solid orange or have an orange bar at the top.",
-    "category": "License Plate",
-    "countries": [
-      {
-        "name": "Ecuador",
-        "flag": "🇪🇨"
-      }
-    ],
-    "memberIds": [
-      "eb071d45-4f26-4a3d-a35f-1d99a2010a67"
     ]
   },
   {
@@ -3908,21 +3642,6 @@ export const META_LIBRARY = [
     ]
   },
   {
-    "id": "665b99c7-a7cb-4f51-b4d5-b7b5f66bc020",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/665b99c7-a7cb-4f51-b4d5-b7b5f66bc020.jpg",
-    "description": "In Japan, many poles are characterized by unique vertical yellow and black stripes.",
-    "category": "Poles",
-    "countries": [
-      {
-        "name": "Japan",
-        "flag": "🇯🇵"
-      }
-    ],
-    "memberIds": [
-      "665b99c7-a7cb-4f51-b4d5-b7b5f66bc020"
-    ]
-  },
-  {
     "id": "6f46db63-61ee-4b66-9008-b37af3b351f6",
     "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/6f46db63-61ee-4b66-9008-b37af3b351f6.jpg",
     "description": "In Argentina, it's common to see round concrete poles supporting three electricity lines arranged in an alternating pattern.",
@@ -4030,21 +3749,6 @@ export const META_LIBRARY = [
     ],
     "memberIds": [
       "9f3724d2-2fd2-413f-bf49-a0f468e48553"
-    ]
-  },
-  {
-    "id": "a156f171-dc95-4891-9303-930a1520b3b0",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/a156f171-dc95-4891-9303-930a1520b3b0.jpg",
-    "description": "Colombia often has yellow and black stripes on its poles.",
-    "category": "Poles",
-    "countries": [
-      {
-        "name": "Colombia",
-        "flag": "🇨🇴"
-      }
-    ],
-    "memberIds": [
-      "a156f171-dc95-4891-9303-930a1520b3b0"
     ]
   },
   {
@@ -4198,21 +3902,6 @@ export const META_LIBRARY = [
     ]
   },
   {
-    "id": "ba04e30c-cd11-4b7b-b9a7-2b7b1584dc12",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/ba04e30c-cd11-4b7b-b9a7-2b7b1584dc12.jpg",
-    "description": "In Mexico, a common type of utility pole resembles the shape of a crucifix.",
-    "category": "Poles",
-    "countries": [
-      {
-        "name": "Mexico",
-        "flag": "🇲🇽"
-      }
-    ],
-    "memberIds": [
-      "ba04e30c-cd11-4b7b-b9a7-2b7b1584dc12"
-    ]
-  },
-  {
     "id": "cb06dd54-598e-40e6-bf07-3ce5cfb9087d",
     "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/cb06dd54-598e-40e6-bf07-3ce5cfb9087d.jpg",
     "description": "Some utility poles in Tasmania have olive-colored metal wrappings around the pole, approximately 2 meters above the ground.",
@@ -4240,21 +3929,6 @@ export const META_LIBRARY = [
     ],
     "memberIds": [
       "d114a294-9e73-45ab-9900-35db5a24b792"
-    ]
-  },
-  {
-    "id": "d5729ca5-7912-40e5-9967-bdc2ccf0b2ca",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/d5729ca5-7912-40e5-9967-bdc2ccf0b2ca.jpg",
-    "description": "The most common type of utility pole in the Philippines is the wooden crucifix-style pole.",
-    "category": "Poles",
-    "countries": [
-      {
-        "name": "Philippines",
-        "flag": "🇵🇭"
-      }
-    ],
-    "memberIds": [
-      "d5729ca5-7912-40e5-9967-bdc2ccf0b2ca"
     ]
   },
   {
@@ -4708,36 +4382,6 @@ export const META_LIBRARY = [
     ]
   },
   {
-    "id": "4562a3c7-fdd0-4c2a-a56a-d3da74921a4d",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/4562a3c7-fdd0-4c2a-a56a-d3da74921a4d.jpg",
-    "description": "Thailand sometimes has yellow middle lines, striped or solid. However, white middle lines are common too.",
-    "category": "Street Markings",
-    "countries": [
-      {
-        "name": "Thailand",
-        "flag": "🇹🇭"
-      }
-    ],
-    "memberIds": [
-      "4562a3c7-fdd0-4c2a-a56a-d3da74921a4d"
-    ]
-  },
-  {
-    "id": "4ab03d3d-8836-4483-ab7e-100097c45b63",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/4ab03d3d-8836-4483-ab7e-100097c45b63.jpg",
-    "description": "In Norway, roads often feature yellow center lines and white side lines.",
-    "category": "Street Markings",
-    "countries": [
-      {
-        "name": "Norway",
-        "flag": "🇳🇴"
-      }
-    ],
-    "memberIds": [
-      "4ab03d3d-8836-4483-ab7e-100097c45b63"
-    ]
-  },
-  {
     "id": "6b2328fd-a264-4531-b12d-92ff8fb6aa8a",
     "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/6b2328fd-a264-4531-b12d-92ff8fb6aa8a.jpg",
     "description": "In Uruguay, roads often feature triple lines, consisting of double yellow lines with white dashes in between. This design is not found elsewhere in the Americas.",
@@ -4768,21 +4412,6 @@ export const META_LIBRARY = [
     ]
   },
   {
-    "id": "72751c77-8a87-4b59-8dc6-b1d2a8a43234",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/72751c77-8a87-4b59-8dc6-b1d2a8a43234.jpg",
-    "description": "In Finland, road lines usually consist of solid white side lines (when present) and a center line that can be white or yellow, sometimes accompanied by a secondary line or stripes.",
-    "category": "Street Markings",
-    "countries": [
-      {
-        "name": "Finland",
-        "flag": "🇫🇮"
-      }
-    ],
-    "memberIds": [
-      "72751c77-8a87-4b59-8dc6-b1d2a8a43234"
-    ]
-  },
-  {
     "id": "7421d1fd-5ddb-45ba-8584-b8f2dce7967c",
     "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/7421d1fd-5ddb-45ba-8584-b8f2dce7967c.jpg",
     "description": "In Iceland, some roads feature white, dashed edge markings, with grass often extending right up to the edge of the road. Additionally, roads in Iceland often have a distinctive dark color.",
@@ -4795,21 +4424,6 @@ export const META_LIBRARY = [
     ],
     "memberIds": [
       "7421d1fd-5ddb-45ba-8584-b8f2dce7967c"
-    ]
-  },
-  {
-    "id": "7a060db4-816b-4766-8d33-24d31ddf8a2c",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/7a060db4-816b-4766-8d33-24d31ddf8a2c.jpg",
-    "description": "In Brazil, roads typically have double yellow lines in the middle and white outer lines.",
-    "category": "Street Markings",
-    "countries": [
-      {
-        "name": "Brazil",
-        "flag": "🇧🇷"
-      }
-    ],
-    "memberIds": [
-      "7a060db4-816b-4766-8d33-24d31ddf8a2c"
     ]
   },
   {
@@ -4975,21 +4589,6 @@ export const META_LIBRARY = [
     ],
     "memberIds": [
       "ecaeee67-bf27-4f9b-a68c-47fd89faffe1"
-    ]
-  },
-  {
-    "id": "f786bb3c-945a-42b2-8b54-c584443c6320",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/f786bb3c-945a-42b2-8b54-c584443c6320.jpg",
-    "description": "In Indonesia, the outer road lines are always white. The center line is white or yellow.",
-    "category": "Street Markings",
-    "countries": [
-      {
-        "name": "Indonesia",
-        "flag": "🇮🇩"
-      }
-    ],
-    "memberIds": [
-      "f786bb3c-945a-42b2-8b54-c584443c6320"
     ]
   },
   {
@@ -5523,21 +5122,6 @@ export const META_LIBRARY = [
     ]
   },
   {
-    "id": "0edab071-56ce-4fbe-bf37-5bf435e744f7",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/0edab071-56ce-4fbe-bf37-5bf435e744f7.jpg",
-    "description": "Slovenian directional signs have black text on yellow background.",
-    "category": "Street Sign",
-    "countries": [
-      {
-        "name": "Slovenia",
-        "flag": "🇸🇮"
-      }
-    ],
-    "memberIds": [
-      "0edab071-56ce-4fbe-bf37-5bf435e744f7"
-    ]
-  },
-  {
     "id": "9957ff1c-a719-4753-96b2-7e02708baecd",
     "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/9957ff1c-a719-4753-96b2-7e02708baecd.jpg",
     "description": "Slovenian settlement signs have black text on yellow background.",
@@ -5700,21 +5284,6 @@ export const META_LIBRARY = [
     ],
     "memberIds": [
       "1c129b03-adf0-43c4-8502-83cd35cfd6f3"
-    ]
-  },
-  {
-    "id": "1c41aaa8-6b26-4b68-a28a-a6e21df17196",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/1c41aaa8-6b26-4b68-a28a-a6e21df17196.jpg",
-    "description": "Montenegro’s directional road signs are often yellow with black lettering.",
-    "category": "Street Sign",
-    "countries": [
-      {
-        "name": "Montenegro",
-        "flag": "🇲🇪"
-      }
-    ],
-    "memberIds": [
-      "1c41aaa8-6b26-4b68-a28a-a6e21df17196"
     ]
   },
   {
@@ -6120,21 +5689,6 @@ export const META_LIBRARY = [
     ],
     "memberIds": [
       "5089494f-c218-4d36-a64c-56f83150cc56"
-    ]
-  },
-  {
-    "id": "572c9fbe-62d2-4aed-ba8a-5d8a4308ab0c",
-    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/572c9fbe-62d2-4aed-ba8a-5d8a4308ab0c.jpg",
-    "description": "Iceland has these yellow and black directional signs. Some signs, especially in cities, can have a white background instead.",
-    "category": "Street Sign",
-    "countries": [
-      {
-        "name": "Iceland",
-        "flag": "🇮🇸"
-      }
-    ],
-    "memberIds": [
-      "572c9fbe-62d2-4aed-ba8a-5d8a4308ab0c"
     ]
   },
   {
@@ -8015,6 +7569,151 @@ export const META_LIBRARY = [
     ],
     "memberIds": [
       "f6913fca-6403-45fe-8c00-c99b3c1d3cc1"
+    ]
+  },
+  {
+    "id": "426e623c-77df-40e8-85d6-5ae8f822020b",
+    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/426e623c-77df-40e8-85d6-5ae8f822020b.jpg",
+    "description": "In Nigera's generation 3 coverage, you can sometimes see the Google car's roof rack. It sometimes shows the yellow-and-black rack pattern, which is unique to Nigeria.",
+    "category": "Google Car",
+    "countries": [
+      {
+        "name": "Nigeria",
+        "flag": "🇳🇬"
+      },
+      {
+        "name": "Senegal",
+        "flag": "🇸🇳"
+      }
+    ],
+    "memberIds": [
+      "426e623c-77df-40e8-85d6-5ae8f822020b",
+      "9877a80e-2240-4c17-a663-a8637434045f"
+    ]
+  },
+  {
+    "id": "68df6658-3860-4726-ac5a-431b253d9136",
+    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/68df6658-3860-4726-ac5a-431b253d9136.jpg",
+    "description": "If you pan down in the US Virgin Islands, you will see a bulky ute (pick-up truck) that has the bars visible and a tray in the rear.",
+    "category": "Google Car",
+    "countries": [
+      {
+        "name": "Christmas Island",
+        "flag": "🇨🇽"
+      },
+      {
+        "name": "U.S. Virgin Islands",
+        "flag": "🇻🇮"
+      }
+    ],
+    "memberIds": [
+      "68df6658-3860-4726-ac5a-431b253d9136",
+      "b116d6a0-165b-4651-a483-30b519e0e872"
+    ]
+  },
+  {
+    "id": "665b99c7-a7cb-4f51-b4d5-b7b5f66bc020",
+    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/665b99c7-a7cb-4f51-b4d5-b7b5f66bc020.jpg",
+    "description": "In Japan, many poles are characterized by unique vertical yellow and black stripes.",
+    "category": "Poles",
+    "countries": [
+      {
+        "name": "Colombia",
+        "flag": "🇨🇴"
+      },
+      {
+        "name": "Japan",
+        "flag": "🇯🇵"
+      }
+    ],
+    "memberIds": [
+      "665b99c7-a7cb-4f51-b4d5-b7b5f66bc020",
+      "a156f171-dc95-4891-9303-930a1520b3b0"
+    ]
+  },
+  {
+    "id": "d5729ca5-7912-40e5-9967-bdc2ccf0b2ca",
+    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/d5729ca5-7912-40e5-9967-bdc2ccf0b2ca.jpg",
+    "description": "The most common type of utility pole in the Philippines is the wooden crucifix-style pole.",
+    "category": "Poles",
+    "countries": [
+      {
+        "name": "Mexico",
+        "flag": "🇲🇽"
+      },
+      {
+        "name": "Philippines",
+        "flag": "🇵🇭"
+      }
+    ],
+    "memberIds": [
+      "ba04e30c-cd11-4b7b-b9a7-2b7b1584dc12",
+      "d5729ca5-7912-40e5-9967-bdc2ccf0b2ca"
+    ]
+  },
+  {
+    "id": "eb071d45-4f26-4a3d-a35f-1d99a2010a67",
+    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/eb071d45-4f26-4a3d-a35f-1d99a2010a67.jpg",
+    "description": "In Ecuador, commercial vehicles have license plates that are either solid orange or have an orange bar at the top.",
+    "category": "License Plate",
+    "countries": [
+      {
+        "name": "Chile",
+        "flag": "🇨🇱"
+      },
+      {
+        "name": "Ecuador",
+        "flag": "🇪🇨"
+      }
+    ],
+    "memberIds": [
+      "dbca9351-b004-4573-960d-b8536254a6b1",
+      "eb071d45-4f26-4a3d-a35f-1d99a2010a67"
+    ]
+  },
+  {
+    "id": "572c9fbe-62d2-4aed-ba8a-5d8a4308ab0c",
+    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/572c9fbe-62d2-4aed-ba8a-5d8a4308ab0c.jpg",
+    "description": "Iceland has these yellow and black directional signs. Some signs, especially in cities, can have a white background instead.",
+    "category": "Street Sign",
+    "countries": [
+      {
+        "name": "Iceland",
+        "flag": "🇮🇸"
+      },
+      {
+        "name": "Montenegro",
+        "flag": "🇲🇪"
+      },
+      {
+        "name": "Slovenia",
+        "flag": "🇸🇮"
+      }
+    ],
+    "memberIds": [
+      "0edab071-56ce-4fbe-bf37-5bf435e744f7",
+      "1c41aaa8-6b26-4b68-a28a-a6e21df17196",
+      "572c9fbe-62d2-4aed-ba8a-5d8a4308ab0c"
+    ]
+  },
+  {
+    "id": "e73630f3-3500-4854-b117-79997b0646ae",
+    "src": "https://paulplay-storage-1.fra1.digitaloceanspaces.com/geometas/e73630f3-3500-4854-b117-79997b0646ae.jpg",
+    "description": "Cars sometimes lack a front license plate in the southeastern US, extending up to Michigan and across southern states to Arizona.",
+    "category": "License Plate",
+    "countries": [
+      {
+        "name": "Puerto Rico",
+        "flag": "🇵🇷"
+      },
+      {
+        "name": "United States of America (USA)",
+        "flag": "🇺🇸"
+      }
+    ],
+    "memberIds": [
+      "5fe6bebe-e9b3-4817-be5d-e42747b925f6",
+      "e73630f3-3500-4854-b117-79997b0646ae"
     ]
   }
 ];

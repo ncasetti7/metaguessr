@@ -6,13 +6,13 @@ import {
   ROUND_COUNT,
   ROUND_SECONDS,
   SCORE_DECAY_KM,
-} from "./library.js?v=6";
+} from "./library.js?v=7";
 import {
   CLICKABLE_COUNTRIES,
   distanceBetween,
   loadWorld,
   mountMap,
-} from "./map.js?v=6";
+} from "./map.js?v=7";
 
 const app = document.getElementById("app");
 
