@@ -2,15 +2,17 @@ import {
   DAILY_RESULT_PREFIX,
   MAX_POINTS_PER_ROUND,
   META_LIBRARY,
+  MULTI_GUESS_PENALTY,
   ROUND_COUNT,
   ROUND_SECONDS,
-} from "./library.js?v=3";
+  SCORE_DECAY_KM,
+} from "./library.js?v=4";
 import {
   CLICKABLE_COUNTRIES,
   distanceBetween,
   loadWorld,
   mountMap,
-} from "./map.js?v=3";
+} from "./map.js?v=4";
 
 const app = document.getElementById("app");
 
@@ -22,7 +24,7 @@ const state = {
   practiceSeed: 0,
   session: [],
   roundIndex: 0,
-  guess: null,      // selected country name (before submit)
+  guesses: [],      // selected country names (before submit) — multi-select
   scores: [],
   deadline: 0,
   remaining: ROUND_SECONDS,
@@ -102,7 +104,7 @@ async function startGame(mode = "daily") {
     : (state.practiceSeed = Date.now() & 0xffffffff);
   state.session = seededShuffle(active, seed).slice(0, Math.min(ROUND_COUNT, active.length));
   state.roundIndex = 0;
-  state.guess = null;
+  state.guesses = [];
   state.scores = [];
   state.mapView = { current: null };
   state.phase = state.session.length > 0 ? "playing" : "idle";
@@ -126,24 +128,43 @@ function stopTimer() {
   state.timerId = null;
 }
 
+function scoreGuesses(guesses, trueCountry) {
+  // Distance score from the closest selected country to the true answer,
+  // reduced by a penalty for each extra selection (so hedging is allowed but
+  // not free, and blanket-selecting the map is pointless).
+  if (!guesses.length) return { points: 0, distKm: null, closest: null, correct: false };
+
+  let closest = null;
+  let bestDist = Infinity;
+  for (const g of guesses) {
+    const d = g === trueCountry ? 0 : (distanceBetween(state.features, g, trueCountry) ?? Infinity);
+    if (d < bestDist) { bestDist = d; closest = g; }
+  }
+
+  const distScore = MAX_POINTS_PER_ROUND * Math.exp(-bestDist / SCORE_DECAY_KM);
+  const penalty = Math.max(0, 1 - MULTI_GUESS_PENALTY * (guesses.length - 1));
+  return {
+    points: Math.round(distScore * penalty),
+    distKm: Number.isFinite(bestDist) ? bestDist : null,
+    closest,
+    correct: bestDist === 0,
+  };
+}
+
 function submitGuess() {
   if (state.phase !== "playing") return;
   stopTimer();
 
   const round = currentRound();
-  const correct = state.guess === round.country;
-  const timeRatio = state.remaining / ROUND_SECONDS;
-  const points = correct ? Math.round(MAX_POINTS_PER_ROUND * (0.5 + 0.5 * timeRatio)) : 0;
-  const distKm = state.guess
-    ? distanceBetween(state.features, state.guess, round.country)
-    : null;
+  const { points, distKm, closest, correct } = scoreGuesses(state.guesses, round.country);
 
   state.scores.push({
     metaId: round.id,
     category: round.category,
     country: round.country,
     flag: round.flag,
-    guess: state.guess,
+    guesses: [...state.guesses],
+    closest,
     correct,
     points,
     distKm,
@@ -157,7 +178,7 @@ function submitGuess() {
 function nextRound() {
   if (state.phase !== "result") return;
   state.roundIndex++;
-  state.guess = null;
+  state.guesses = [];
   if (state.roundIndex >= state.session.length) {
     saveDailyResult();
     state.phase = "final";
@@ -199,7 +220,7 @@ function renderStart() {
       <section class="start-copy">
         <p class="eyebrow">Daily GeoGuessr Meta Quiz</p>
         <h1>MetaGuessr</h1>
-        <p>Spot the GeoGuessr tell — guess the country on the map. ${ROUND_COUNT} rounds, ${ROUND_SECONDS}s each.</p>
+        <p>Spot the GeoGuessr tell, then click its country on the map. Closer guesses score more. Unsure between a few? Pick several — your best counts, with a small penalty per extra. ${ROUND_COUNT} rounds, ${ROUND_SECONDS}s each.</p>
         ${result ? `
           <div class="already-played">
             <p class="eyebrow">Today's result</p>
@@ -270,12 +291,12 @@ function renderGame() {
   const round = currentRound();
   const lastScore = isResult ? state.scores[state.scores.length - 1] : null;
 
+  const resultBadge = isResult
+    ? lastScore.correct ? "Correct!" : lastScore.guesses.length ? "Closest guess" : "Time's up"
+    : "";
+
   app.innerHTML = `
     <main class="game-screen ${isResult ? "is-result" : ""}">
-      <div class="meta-image-wrap">
-        <img class="meta-image" src="${escAttr(round.src)}" alt="" draggable="false" />
-      </div>
-
       <div class="top-hud">
         <div class="hud-block">
           <span>Round</span>
@@ -291,13 +312,17 @@ function renderGame() {
         </div>
       </div>
 
+      <div class="meta-image-wrap">
+        <img class="meta-image" src="${escAttr(round.src)}" alt="" draggable="false" />
+      </div>
+
       <div class="map-panel">
         ${isResult ? `
           <div class="result-banner ${lastScore.correct ? "banner-correct" : "banner-wrong"}">
             <div class="result-main">
-              <span class="result-label">${lastScore.correct ? "Correct!" : lastScore.guess ? "Wrong" : "Time's up"}</span>
+              <span class="result-label">${resultBadge}</span>
               <span class="result-country">${round.flag} ${escHtml(round.country)}</span>
-              ${!lastScore.correct && lastScore.distKm != null ? `<span class="result-dist">${formatKm(lastScore.distKm)} away</span>` : ""}
+              ${!lastScore.correct && lastScore.distKm != null ? `<span class="result-dist">closest pick ${formatKm(lastScore.distKm)} away</span>` : ""}
             </div>
             <strong class="result-pts">${lastScore.points > 0 ? "+" : ""}${lastScore.points.toLocaleString()}</strong>
           </div>
@@ -312,8 +337,8 @@ function renderGame() {
           </button>
         ` : `
           <div class="map-footer">
-            <span class="selected-label" data-selected-label>${state.guess ? `📍 ${escHtml(state.guess)}` : "Click a country to guess"}</span>
-            <button class="submit-btn" data-submit ${state.guess ? "" : "disabled"}>Submit</button>
+            <span class="selected-label" data-selected-label></span>
+            <button class="submit-btn" data-submit ${state.guesses.length ? "" : "disabled"}>Submit</button>
           </div>
         `}
       </div>
@@ -321,30 +346,46 @@ function renderGame() {
 
   mountMap(app.querySelector("[data-map]"), {
     features: state.features,
-    guessCountry: isResult ? lastScore?.guess : state.guess,
+    guesses: isResult ? lastScore.guesses : state.guesses,
+    closestGuess: isResult ? lastScore.closest : null,
     answerCountry: isResult ? round.country : null,
     interactive: !isResult,
     viewRef: state.mapView,
-    onPick: (country) => {
-      state.guess = country;
-      // Surgically update SVG classes — no full re-render needed
-      const mapEl = app.querySelector("[data-map]");
-      mapEl.querySelectorAll(".country-selected").forEach((el) =>
-        el.classList.remove("country-selected")
-      );
-      mapEl.querySelectorAll("[data-country]").forEach((el) => {
-        if (el.dataset.country === country) el.classList.add("country-selected");
-      });
-      const lbl = app.querySelector("[data-selected-label]");
-      if (lbl) lbl.textContent = `📍 ${country}`;
-      const btn = app.querySelector("[data-submit]");
-      if (btn) btn.disabled = false;
-    },
+    onPick: (country) => toggleGuess(country),
   });
 
+  if (!isResult) updateSelectedLabel();
   app.querySelector("[data-submit]")?.addEventListener("click", submitGuess);
   app.querySelector("[data-next]")?.addEventListener("click", nextRound);
   updateTimerText();
+}
+
+// Toggle a country in/out of the multi-select guess set, updating the SVG and
+// footer in place (no full re-render — preserves map zoom/pan).
+function toggleGuess(country) {
+  const i = state.guesses.indexOf(country);
+  if (i >= 0) state.guesses.splice(i, 1);
+  else state.guesses.push(country);
+
+  const mapEl = app.querySelector("[data-map]");
+  mapEl.querySelectorAll("[data-country]").forEach((el) => {
+    el.classList.toggle("country-selected", state.guesses.includes(el.dataset.country));
+  });
+  updateSelectedLabel();
+  const btn = app.querySelector("[data-submit]");
+  if (btn) btn.disabled = state.guesses.length === 0;
+}
+
+function updateSelectedLabel() {
+  const lbl = app.querySelector("[data-selected-label]");
+  if (!lbl) return;
+  if (!state.guesses.length) {
+    lbl.textContent = "Tap one or more countries";
+  } else if (state.guesses.length === 1) {
+    lbl.textContent = `📍 ${state.guesses[0]}`;
+  } else {
+    lbl.textContent = `📍 ${state.guesses.length} picks · −${Math.round(MULTI_GUESS_PENALTY * (state.guesses.length - 1) * 100)}%`;
+  }
 }
 
 function updateTimerText() {

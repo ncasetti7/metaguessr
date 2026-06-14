@@ -92,12 +92,17 @@ function computeCentroid(rings) {
   // Use the largest ring for centroid (avoids tiny island outliers)
   const largest = rings.reduce((a, b) => (b.length > a.length ? b : a), rings[0]);
   if (!largest.length) return null;
-  let sumLon = 0, sumLat = 0;
+  // Circular mean for longitude so antimeridian-crossing countries (Russia)
+  // don't get a centroid pulled to the wrong side of the world.
+  let cx = 0, cy = 0, sumLat = 0;
   for (const [lon, lat] of largest) {
-    sumLon += lon;
+    const r = (lon * Math.PI) / 180;
+    cx += Math.cos(r);
+    cy += Math.sin(r);
     sumLat += lat;
   }
-  return [sumLon / largest.length, sumLat / largest.length];
+  const meanLon = (Math.atan2(cy / largest.length, cx / largest.length) * 180) / Math.PI;
+  return [meanLon, sumLat / largest.length];
 }
 
 // ── Projection ───────────────────────────────────────────────────────────────
@@ -117,8 +122,24 @@ function ringsToPath(rings) {
   return rings
     .map((ring) => {
       if (!ring.length) return "";
-      const pts = ring.map((ll) => project(ll).join(","));
-      return `M${pts.join("L")}Z`;
+      // Split the ring wherever consecutive points leap more than half the map
+      // width — that's an antimeridian crossing (e.g. Russia's far east), which
+      // would otherwise draw a horizontal strip straight across the map.
+      let d = "";
+      let prevX = null;
+      let open = false;
+      for (const ll of ring) {
+        const [x, y] = project(ll);
+        if (prevX !== null && Math.abs(x - prevX) > MAP_W / 2) {
+          d += "Z"; // close current sub-polygon
+          open = false;
+        }
+        d += `${open ? "L" : "M"}${x},${y}`;
+        open = true;
+        prevX = x;
+      }
+      if (open) d += "Z";
+      return d;
     })
     .join("");
 }
@@ -153,7 +174,12 @@ function zoomView(view, focus, factor) {
 // ── mountMap ──────────────────────────────────────────────────────────────────
 
 export function mountMap(container, opts) {
-  const { features, guessCountry, answerCountry, onPick, interactive, viewRef } = opts;
+  const { features, answerCountry, onPick, interactive, viewRef } = opts;
+  // guesses: array of selected country names. closestGuess: the one nearest the
+  // answer (highlighted differently on the result screen).
+  const guesses = opts.guesses || [];
+  const guessSet = new Set(guesses);
+  const closestGuess = opts.closestGuess || null;
 
   // Build paths
   const paths = features
@@ -161,39 +187,43 @@ export function mountMap(container, opts) {
     .map((f) => {
       const d = ringsToPath(f.rings);
       if (!d) return "";
+      const name = f.countryName;
       let cls = "country";
-      if (answerCountry && f.countryName === answerCountry) cls += " country-correct";
-      else if (guessCountry && f.countryName === guessCountry && guessCountry !== answerCountry)
-        cls += " country-wrong";
-      else if (guessCountry && f.countryName === guessCountry && !answerCountry)
-        cls += " country-selected";
-      return `<path class="${cls}" d="${d}" data-country="${escAttr(f.countryName)}" />`;
+      if (answerCountry && name === answerCountry) cls += " country-correct";
+      else if (answerCountry && guessSet.has(name)) cls += " country-wrong";
+      else if (!answerCountry && guessSet.has(name)) cls += " country-selected";
+      return `<path class="${cls}" d="${d}" data-country="${escAttr(name)}" />`;
     })
     .join("");
 
-  // Connecting line between centroids on result
+  // Markers + connecting line (result screen only)
   let lineSvg = "";
-  if (guessCountry && answerCountry && guessCountry !== answerCountry) {
-    const gf = features.find((f) => f.countryName === guessCountry);
-    const af = features.find((f) => f.countryName === answerCountry);
-    if (gf?.centroid && af?.centroid) {
-      const [gx, gy] = project(gf.centroid);
-      const [ax, ay] = project(af.centroid);
-      lineSvg = `<line class="centroid-line" x1="${gx}" y1="${gy}" x2="${ax}" y2="${ay}" />`;
-      lineSvg += markerSvg(gx, gy, "marker-wrong");
-      lineSvg += markerSvg(ax, ay, "marker-correct");
+  const centroidOf = (name) => features.find((f) => f.countryName === name)?.centroid;
+
+  if (answerCountry) {
+    const af = centroidOf(answerCountry);
+    // Line from the closest guess to the true answer
+    if (closestGuess && closestGuess !== answerCountry) {
+      const gf = centroidOf(closestGuess);
+      if (gf && af) {
+        const [gx, gy] = project(gf);
+        const [ax, ay] = project(af);
+        lineSvg += `<line class="centroid-line" x1="${gx}" y1="${gy}" x2="${ax}" y2="${ay}" />`;
+      }
     }
-  } else if (guessCountry && !answerCountry) {
-    const gf = features.find((f) => f.countryName === guessCountry);
-    if (gf?.centroid) {
-      const [gx, gy] = project(gf.centroid);
-      lineSvg += markerSvg(gx, gy, "marker-selected");
+    // Marker on every wrong guess
+    for (const g of guesses) {
+      if (g === answerCountry) continue;
+      const gf = centroidOf(g);
+      if (gf) { const [x, y] = project(gf); lineSvg += markerSvg(x, y, "marker-wrong"); }
     }
-  } else if (answerCountry) {
-    const af = features.find((f) => f.countryName === answerCountry);
-    if (af?.centroid) {
-      const [ax, ay] = project(af.centroid);
-      lineSvg += markerSvg(ax, ay, "marker-correct");
+    // The answer marker on top
+    if (af) { const [x, y] = project(af); lineSvg += markerSvg(x, y, "marker-correct"); }
+  } else {
+    // Selection phase: a marker on each picked country
+    for (const g of guesses) {
+      const gf = centroidOf(g);
+      if (gf) { const [x, y] = project(gf); lineSvg += markerSvg(x, y, "marker-selected"); }
     }
   }
 

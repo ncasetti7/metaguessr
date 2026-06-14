@@ -5,6 +5,12 @@ export const STORAGE_KEY = "metaguessr.library.v1";
 export const DAILY_RESULT_PREFIX = "metaguessr.dailyResult.v1:";
 export const CHOICES_PER_ROUND = 4;
 
+// Distance scoring: points = MAX * exp(-distanceKm / SCORE_DECAY_KM).
+// Exact country = 0 km = full points; a neighbouring country still scores well.
+export const SCORE_DECAY_KM = 2000;
+// Each guess beyond the first reduces the round's points by this fraction.
+export const MULTI_GUESS_PENALTY = 0.2;
+
 export const META_LIBRARY = [
   {
     "id": "06c66a77-c65b-4dab-8ca1-b7f77c3fee03",

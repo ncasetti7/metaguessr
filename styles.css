@@ -151,17 +151,31 @@ h1 {
   background: #050608;
 }
 
-/* Image area — top portion */
+/* HUD — a bar at the very top, in normal flow so it never covers the image */
+.top-hud {
+  flex-shrink: 0;
+  display: flex;
+  gap: 7px;
+  padding: 8px 10px;
+  background: var(--panel-solid);
+  border-bottom: 1px solid var(--line);
+}
+
+.hud-block {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(232, 228, 216, 0.04);
+  padding: 6px 11px;
+  min-width: 68px;
+}
+
+/* Image area — below the HUD bar */
 .meta-image-wrap {
-  flex: 0 0 38%;
+  flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
   background: #050608;
   position: relative;
-}
-
-.is-result .meta-image-wrap {
-  flex-basis: 28%;
 }
 
 .meta-image {
@@ -173,27 +187,6 @@ h1 {
 
 .is-result .meta-image {
   filter: grayscale(0.7) brightness(0.5);
-}
-
-/* HUD overlaid on the image */
-.top-hud {
-  position: absolute;
-  z-index: 3;
-  top: 10px;
-  left: 10px;
-  right: 10px;
-  display: flex;
-  gap: 7px;
-  pointer-events: none;
-}
-
-.hud-block {
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--panel);
-  backdrop-filter: blur(14px);
-  padding: 6px 11px;
-  min-width: 68px;
 }
 
 .hud-block span {
@@ -226,9 +219,9 @@ h1 {
 
 @keyframes blink { from { opacity: 1 } to { opacity: 0.45 } }
 
-/* Map panel — bottom portion */
+/* Map panel — bottom portion, given more room than the image */
 .map-panel {
-  flex: 1;
+  flex: 1.5;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -442,11 +435,8 @@ h1 {
 @media (max-width: 540px) {
   body { overflow: auto; }
   .game-screen { height: auto; min-height: 100dvh; }
-  .meta-image-wrap { flex: none; height: 32vw; min-height: 140px; }
-  .is-result .meta-image-wrap { flex: none; height: 22vw; min-height: 100px; }
-}
-
-@media (min-height: 700px) {
-  .meta-image-wrap { flex-basis: 42%; }
-  .is-result .meta-image-wrap { flex-basis: 30%; }
+  /* Fixed heights on mobile (no flex height to distribute when scrolling) */
+  .meta-image-wrap { flex: none; height: 30vh; min-height: 170px; }
+  .map-panel { flex: none; }
+  .map-frame { min-height: 340px; }
 }
