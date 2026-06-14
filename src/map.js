@@ -174,12 +174,17 @@ function zoomView(view, focus, factor) {
 // ── mountMap ──────────────────────────────────────────────────────────────────
 
 export function mountMap(container, opts) {
-  const { features, answerCountry, onPick, interactive, viewRef } = opts;
-  // guesses: array of selected country names. closestGuess: the one nearest the
-  // answer (highlighted differently on the result screen).
+  const { features, onPick, interactive, viewRef } = opts;
+  // guesses: country names the player picked.
+  // answerCountries: every accepted country (result screen) — all highlighted.
+  // closestGuess / nearestAnswer: endpoints of the connecting line.
   const guesses = opts.guesses || [];
   const guessSet = new Set(guesses);
+  const answerCountries = opts.answerCountries || null;
+  const answerSet = new Set(answerCountries || []);
   const closestGuess = opts.closestGuess || null;
+  const nearestAnswer = opts.nearestAnswer || null;
+  const isResult = !!answerCountries;
 
   // Build paths
   const paths = features
@@ -189,9 +194,9 @@ export function mountMap(container, opts) {
       if (!d) return "";
       const name = f.countryName;
       let cls = "country";
-      if (answerCountry && name === answerCountry) cls += " country-correct";
-      else if (answerCountry && guessSet.has(name)) cls += " country-wrong";
-      else if (!answerCountry && guessSet.has(name)) cls += " country-selected";
+      if (isResult && answerSet.has(name)) cls += " country-correct";
+      else if (isResult && guessSet.has(name)) cls += " country-wrong";
+      else if (!isResult && guessSet.has(name)) cls += " country-selected";
       return `<path class="${cls}" d="${d}" data-country="${escAttr(name)}" />`;
     })
     .join("");
@@ -200,11 +205,11 @@ export function mountMap(container, opts) {
   let lineSvg = "";
   const centroidOf = (name) => features.find((f) => f.countryName === name)?.centroid;
 
-  if (answerCountry) {
-    const af = centroidOf(answerCountry);
-    // Line from the closest guess to the true answer
-    if (closestGuess && closestGuess !== answerCountry) {
+  if (isResult) {
+    // Line from the closest guess to the nearest accepted answer
+    if (closestGuess && nearestAnswer && !answerSet.has(closestGuess)) {
       const gf = centroidOf(closestGuess);
+      const af = centroidOf(nearestAnswer);
       if (gf && af) {
         const [gx, gy] = project(gf);
         const [ax, ay] = project(af);
@@ -213,12 +218,15 @@ export function mountMap(container, opts) {
     }
     // Marker on every wrong guess
     for (const g of guesses) {
-      if (g === answerCountry) continue;
+      if (answerSet.has(g)) continue;
       const gf = centroidOf(g);
       if (gf) { const [x, y] = project(gf); lineSvg += markerSvg(x, y, "marker-wrong"); }
     }
-    // The answer marker on top
-    if (af) { const [x, y] = project(af); lineSvg += markerSvg(x, y, "marker-correct"); }
+    // A marker on each accepted answer, on top
+    for (const a of answerCountries) {
+      const af = centroidOf(a);
+      if (af) { const [x, y] = project(af); lineSvg += markerSvg(x, y, "marker-correct"); }
+    }
   } else {
     // Selection phase: a marker on each picked country
     for (const g of guesses) {

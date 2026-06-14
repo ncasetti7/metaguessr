@@ -6,13 +6,13 @@ import {
   ROUND_COUNT,
   ROUND_SECONDS,
   SCORE_DECAY_KM,
-} from "./library.js?v=5";
+} from "./library.js?v=6";
 import {
   CLICKABLE_COUNTRIES,
   distanceBetween,
   loadWorld,
   mountMap,
-} from "./map.js?v=5";
+} from "./map.js?v=6";
 
 const app = document.getElementById("app");
 
@@ -98,7 +98,7 @@ async function startGame(mode = "daily") {
     }
   }
 
-  const active = META_LIBRARY.filter((m) => m.country && CLICKABLE_COUNTRIES.has(m.country));
+  const active = META_LIBRARY.filter((m) => m.countries.some((c) => CLICKABLE_COUNTRIES.has(c.name)));
   const seed = mode === "daily"
     ? hashString(state.dailyKey)
     : (state.practiceSeed = Date.now() & 0xffffffff);
@@ -128,17 +128,23 @@ function stopTimer() {
   state.timerId = null;
 }
 
-function scoreGuesses(guesses, trueCountry) {
-  // Distance score from the closest selected country to the true answer,
-  // reduced by a penalty for each extra selection (so hedging is allowed but
-  // not free, and blanket-selecting the map is pointless).
-  if (!guesses.length) return { points: 0, distKm: null, closest: null, correct: false };
+// Countries of a meta that exist on the map (the only ones a player can click).
+function acceptedCountries(round) {
+  return round.countries.filter((c) => CLICKABLE_COUNTRIES.has(c.name));
+}
 
-  let closest = null;
-  let bestDist = Infinity;
+function scoreGuesses(guesses, acceptedNames) {
+  // Distance from the closest selected country to the NEAREST accepted answer,
+  // reduced by a penalty for each extra selection. Correct = any pick is an
+  // accepted country (distance 0).
+  if (!guesses.length) return { points: 0, distKm: null, closest: null, nearest: null, correct: false };
+
+  let bestDist = Infinity, closest = null, nearest = null;
   for (const g of guesses) {
-    const d = g === trueCountry ? 0 : (distanceBetween(state.features, g, trueCountry) ?? Infinity);
-    if (d < bestDist) { bestDist = d; closest = g; }
+    for (const a of acceptedNames) {
+      const d = g === a ? 0 : (distanceBetween(state.features, g, a) ?? Infinity);
+      if (d < bestDist) { bestDist = d; closest = g; nearest = a; }
+    }
   }
 
   const distScore = MAX_POINTS_PER_ROUND * Math.exp(-bestDist / SCORE_DECAY_KM);
@@ -147,6 +153,7 @@ function scoreGuesses(guesses, trueCountry) {
     points: Math.round(distScore * penalty),
     distKm: Number.isFinite(bestDist) ? bestDist : null,
     closest,
+    nearest,
     correct: bestDist === 0,
   };
 }
@@ -156,15 +163,17 @@ function submitGuess() {
   stopTimer();
 
   const round = currentRound();
-  const { points, distKm, closest, correct } = scoreGuesses(state.guesses, round.country);
+  const accepted = acceptedCountries(round);
+  const acceptedNames = accepted.map((c) => c.name);
+  const { points, distKm, closest, nearest, correct } = scoreGuesses(state.guesses, acceptedNames);
 
   state.scores.push({
     metaId: round.id,
     category: round.category,
-    country: round.country,
-    flag: round.flag,
+    answerCountries: accepted,   // [{name, flag}] shown on map + score list
     guesses: [...state.guesses],
     closest,
+    nearest,
     correct,
     points,
     distKm,
@@ -213,6 +222,15 @@ function render() {
   }
 }
 
+// Score-row label for a finished round. Handles both the new multi-country
+// shape (answerCountries) and any older saved result (country/flag).
+function answerLabel(s) {
+  const cs = s.answerCountries || (s.country ? [{ flag: s.flag, name: s.country }] : []);
+  if (!cs.length) return "—";
+  const flags = cs.map((c) => c.flag).join("");
+  return cs.length === 1 ? `${flags} ${escHtml(cs[0].name)}` : `${flags} ${escHtml(cs[0].name)} +${cs.length - 1}`;
+}
+
 function renderStart() {
   const result = state.dailyResult;
   app.innerHTML = `
@@ -231,7 +249,7 @@ function renderStart() {
             <div class="score-list">
               ${result.scores.map((s) => `
                 <div class="score-row">
-                  <span>${s.flag} ${escHtml(s.country)}</span>
+                  <span>${answerLabel(s)}</span>
                   <strong class="${s.correct ? "pts-correct" : "pts-wrong"}">${s.points.toLocaleString()}</strong>
                 </div>`).join("")}
             </div>
@@ -271,7 +289,7 @@ function renderFinal() {
         <div class="score-list">
           ${scores.map((s) => `
             <div class="score-row">
-              <span>${s.flag} ${escHtml(s.country)}</span>
+              <span>${answerLabel(s)}</span>
               <strong class="${s.correct ? "pts-correct" : "pts-wrong"}">${s.correct ? "✓" : "✗"} ${s.points.toLocaleString()}</strong>
             </div>`).join("")}
         </div>
@@ -293,6 +311,9 @@ function renderGame() {
 
   const resultBadge = isResult
     ? lastScore.correct ? "Correct!" : lastScore.guesses.length ? "Closest guess" : "Time's up"
+    : "";
+  const answerHtml = isResult
+    ? lastScore.answerCountries.map((c) => `${c.flag} ${escHtml(c.name)}`).join("  ·  ")
     : "";
 
   app.innerHTML = `
@@ -320,8 +341,8 @@ function renderGame() {
         ${isResult ? `
           <div class="result-banner ${lastScore.correct ? "banner-correct" : "banner-wrong"}">
             <div class="result-main">
-              <span class="result-label">${resultBadge}</span>
-              <span class="result-country">${round.flag} ${escHtml(round.country)}</span>
+              <span class="result-label">${resultBadge}${lastScore.answerCountries.length > 1 ? " · applies to " + lastScore.answerCountries.length + " countries" : ""}</span>
+              <span class="result-country">${answerHtml}</span>
               ${!lastScore.correct && lastScore.distKm != null ? `<span class="result-dist">closest pick ${formatKm(lastScore.distKm)} away</span>` : ""}
             </div>
             <strong class="result-pts">${lastScore.points > 0 ? "+" : ""}${lastScore.points.toLocaleString()}</strong>
@@ -348,7 +369,8 @@ function renderGame() {
     features: state.features,
     guesses: isResult ? lastScore.guesses : state.guesses,
     closestGuess: isResult ? lastScore.closest : null,
-    answerCountry: isResult ? round.country : null,
+    nearestAnswer: isResult ? lastScore.nearest : null,
+    answerCountries: isResult ? lastScore.answerCountries.map((c) => c.name) : null,
     interactive: !isResult,
     viewRef: state.mapView,
     onPick: (country) => toggleGuess(country),
