@@ -169,9 +169,10 @@ h1 {
   min-width: 68px;
 }
 
-/* Image area — below the HUD bar */
+/* Image area — below the HUD bar. flex-basis 0 so it shares height with the
+   map panel by grow ratio (1 : 1.5) rather than ballooning to the image size. */
 .meta-image-wrap {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-height: 0;
   overflow: hidden;
   background: #050608;
