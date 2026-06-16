@@ -8,13 +8,13 @@ import {
   SCORE_DECAY_KM,
   STAGE_POINTS,
   TIER_BY_CATEGORY,
-} from "./library.js?v=8";
+} from "./library.js?v=9";
 import {
   CLICKABLE_COUNTRIES,
   distanceBetween,
   loadWorld,
   mountMap,
-} from "./map.js?v=8";
+} from "./map.js?v=9";
 
 const app = document.getElementById("app");
 
@@ -294,8 +294,9 @@ function render() {
     case "final":
       return renderFinal();
     case "playing":
+      return renderPlay();
     case "result":
-      return renderGame();
+      return renderResult();
   }
 }
 
@@ -392,38 +393,25 @@ function clueImageHtml(clue) {
   return `<img class="meta-image" src="${escAttr(clue.src)}" alt="" draggable="false" />`;
 }
 
-function renderGame() {
-  const isResult = state.phase === "result";
+function renderPlay() {
   const round = currentRound();
-  const score = isResult ? state.scores[state.scores.length - 1] : null;
-  const clueIndex = isResult ? score.cluesShown - 1 : state.clueIndex;
-  const clue = round.clues[clueIndex];
+  const clue = round.clues[state.clueIndex];
   const tier = TIER_BY_CATEGORY[clue.category];
 
-  const resultBadge = isResult
-    ? score.correct
-      ? `Solved on clue ${score.solvedClue + 1}`
-      : score.guess ? "Missed" : "Time's up"
-    : "";
-  const answerHtml = isResult ? `${round.flag} ${escHtml(round.country)}` : "";
-  const alsoFits = isResult && score.acceptedCountries.length > 1
-    ? score.acceptedCountries.filter((c) => c.name !== round.country)
-    : [];
-
   app.innerHTML = `
-    <main class="game-screen ${isResult ? "is-result" : ""}">
+    <main class="game-screen">
       <div class="top-hud">
         <div class="hud-block">
           <span>Round</span>
           <strong>${state.roundIndex + 1} / ${state.session.length}</strong>
         </div>
         <div class="hud-block hud-category">
-          <span>Clue ${clueIndex + 1}/3 · ${TIER_LABEL[tier]}</span>
+          <span>Clue ${state.clueIndex + 1}/3 · ${TIER_LABEL[tier]}</span>
           <strong>${escHtml(clue.category)}</strong>
         </div>
-        <div class="hud-block hud-timer ${!isResult && state.remaining <= 10 ? "timer-urgent" : ""}">
-          <span>${isResult ? "Worth" : "Time"}</span>
-          <strong data-timer>${isResult ? score.points.toLocaleString() : formatTime(state.remaining)}</strong>
+        <div class="hud-block hud-timer ${state.remaining <= 10 ? "timer-urgent" : ""}">
+          <span>Time</span>
+          <strong data-timer>${formatTime(state.remaining)}</strong>
         </div>
       </div>
 
@@ -432,53 +420,85 @@ function renderGame() {
       </div>
 
       <div class="map-panel">
-        ${isResult ? `
-          <div class="result-banner ${score.correct ? "banner-correct" : "banner-wrong"}">
-            <div class="result-main">
-              <span class="result-label">${resultBadge}${alsoFits.length ? " · clue also fits " + alsoFits.length : ""}</span>
-              <span class="result-country">${answerHtml}</span>
-              ${!score.correct && score.distKm != null ? `<span class="result-dist">your guess ${formatKm(score.distKm)} away</span>` : ""}
-            </div>
-            <strong class="result-pts">${score.points > 0 ? "+" : ""}${score.points.toLocaleString()}</strong>
-          </div>
-          <div class="meta-desc">${escHtml(clue.description || "")}</div>
-        ` : `
-          ${round.wrongGuesses.length ? `<div class="clue-hint">Not ${round.wrongGuesses.map(escHtml).join(", ")} — here's an easier clue.</div>` : ""}
-        `}
-
+        ${round.wrongGuesses.length ? `<div class="clue-hint">Not ${round.wrongGuesses.map(escHtml).join(", ")} — here's an easier clue.</div>` : ""}
         <div class="map-frame" data-map></div>
-
-        ${isResult ? `
-          <button class="next-btn" data-next>
-            ${state.roundIndex + 1 >= state.session.length ? "See final score" : "Next round →"}
-          </button>
-        ` : `
-          <div class="map-footer">
-            <span class="selected-label" data-selected-label></span>
-            ${state.clueIndex < 2 ? `<button class="skip-btn" data-skip>Skip clue</button>` : ""}
-            <button class="submit-btn" data-submit ${state.guess ? "" : "disabled"}>Submit</button>
-          </div>
-        `}
+        <div class="map-footer">
+          <span class="selected-label" data-selected-label></span>
+          ${state.clueIndex < 2 ? `<button class="skip-btn" data-skip>Skip clue</button>` : ""}
+          <button class="submit-btn" data-submit ${state.guess ? "" : "disabled"}>Submit</button>
+        </div>
       </div>
     </main>`;
 
   mountMap(app.querySelector("[data-map]"), {
     features: state.features,
-    guesses: isResult ? (score.guess ? [score.guess] : []) : (state.guess ? [state.guess] : []),
-    wrongGuesses: isResult ? [] : round.wrongGuesses,
-    closestGuess: isResult ? score.guess : null,
-    nearestAnswer: isResult ? round.country : null,
-    answerCountries: isResult ? score.acceptedCountries.map((c) => c.name) : null,
-    interactive: !isResult,
+    guesses: state.guess ? [state.guess] : [],
+    wrongGuesses: round.wrongGuesses,
+    interactive: true,
     viewRef: state.mapView,
     onPick: (country) => selectGuess(country),
   });
 
-  if (!isResult) updateSelectedLabel();
+  updateSelectedLabel();
   app.querySelector("[data-submit]")?.addEventListener("click", () => resolveClue());
   app.querySelector("[data-skip]")?.addEventListener("click", skipClue);
-  app.querySelector("[data-next]")?.addEventListener("click", nextRound);
   updateTimerText();
+}
+
+function renderResult() {
+  const round = currentRound();
+  const score = state.scores[state.scores.length - 1];
+  const badge = score.correct
+    ? `Solved on clue ${score.solvedClue + 1}`
+    : score.guess ? "Missed" : "Time's up";
+
+  app.innerHTML = `
+    <main class="game-screen result-view">
+      <div class="result-scroll">
+        <div class="result-banner ${score.correct ? "banner-correct" : "banner-wrong"}">
+          <div class="result-main">
+            <span class="result-label">${badge}</span>
+            <span class="result-country">${round.flag} ${escHtml(round.country)}</span>
+            ${!score.correct && score.distKm != null ? `<span class="result-dist">your guess ${formatKm(score.distKm)} away</span>` : ""}
+          </div>
+          <strong class="result-pts">${score.points > 0 ? "+" : ""}${score.points.toLocaleString()}</strong>
+        </div>
+
+        <div class="result-map"><div class="map-frame" data-map></div></div>
+
+        <div class="clues-gallery">
+          <p class="gallery-title">All clues for ${round.flag} ${escHtml(round.country)}</p>
+          ${round.clues.map((c, k) => {
+            const t = TIER_BY_CATEGORY[c.category];
+            return `
+              <div class="clue-card ${k === score.solvedClue ? "solved" : ""}">
+                <div class="clue-card-img">${clueImageHtml(c)}</div>
+                <div class="clue-card-body">
+                  <span class="clue-card-tag">Clue ${k + 1} · ${TIER_LABEL[t]} · ${escHtml(c.category)}${k === score.solvedClue ? " · solved here" : ""}</span>
+                  <p>${escHtml(c.description || "")}</p>
+                </div>
+              </div>`;
+          }).join("")}
+        </div>
+      </div>
+
+      <button class="next-btn result-next" data-next>
+        ${state.roundIndex + 1 >= state.session.length ? "See final score" : "Next round →"}
+      </button>
+    </main>`;
+
+  mountMap(app.querySelector("[data-map]"), {
+    features: state.features,
+    guesses: score.guess ? [score.guess] : [],
+    closestGuess: score.guess,
+    nearestAnswer: round.country,
+    answerCountries: score.acceptedCountries.map((c) => c.name),
+    interactive: false,
+    viewRef: state.mapView,
+    onPick: () => {},
+  });
+
+  app.querySelector("[data-next]")?.addEventListener("click", nextRound);
 }
 
 function selectGuess(country) {
