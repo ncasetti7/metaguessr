@@ -190,6 +190,33 @@ h1 {
   filter: grayscale(0.7) brightness(0.5);
 }
 
+/* Flag clue */
+.flag-wrap {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.flag-image {
+  max-width: min(420px, 80%);
+  max-height: 80%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 6px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+}
+
+.flag-fallback {
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(90px, 26vh, 200px);
+  line-height: 1;
+}
+
 .hud-block span {
   display: block;
   color: var(--muted);
@@ -278,6 +305,9 @@ h1 {
   stroke-width: 1.5 !important;
 }
 
+/* Earlier misses this round — dimmed so the current pick stands out */
+.country-dim { fill: rgba(212, 106, 106, 0.3) !important; }
+
 .centroid-line {
   stroke: rgba(232, 228, 216, 0.55);
   stroke-width: 1.5;
@@ -287,6 +317,7 @@ h1 {
 .marker-selected { fill: var(--gold);  stroke: var(--ink); stroke-width: 2; }
 .marker-correct  { fill: var(--green); stroke: var(--ink); stroke-width: 2; }
 .marker-wrong    { fill: var(--red);   stroke: var(--ink); stroke-width: 2; }
+.marker-dim      { opacity: 0.45; }
 
 /* Map controls */
 .map-controls {
@@ -358,6 +389,35 @@ h1 {
   background: #2e2c1f;
   color: #5a5537;
   cursor: default;
+}
+
+.skip-btn {
+  flex-shrink: 0;
+  padding: 9px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+.skip-btn:hover { color: var(--paper); border-color: var(--paper); }
+
+/* "Not X — here's an easier clue" line between clues */
+.clue-hint {
+  flex-shrink: 0;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  color: var(--gold);
+  background: rgba(200, 184, 112, 0.1);
+  border-bottom: 1px solid var(--line);
+}
+
+/* "clue N" tag in the final score list */
+.clue-tag {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--dim);
+  margin-left: 4px;
 }
 
 /* Result overlay */

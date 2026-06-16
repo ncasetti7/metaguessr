@@ -180,6 +180,8 @@ export function mountMap(container, opts) {
   // closestGuess / nearestAnswer: endpoints of the connecting line.
   const guesses = opts.guesses || [];
   const guessSet = new Set(guesses);
+  const wrongGuesses = opts.wrongGuesses || [];   // earlier misses this round
+  const wrongSet = new Set(wrongGuesses);
   const answerCountries = opts.answerCountries || null;
   const answerSet = new Set(answerCountries || []);
   const closestGuess = opts.closestGuess || null;
@@ -197,6 +199,7 @@ export function mountMap(container, opts) {
       if (isResult && answerSet.has(name)) cls += " country-correct";
       else if (isResult && guessSet.has(name)) cls += " country-wrong";
       else if (!isResult && guessSet.has(name)) cls += " country-selected";
+      else if (!isResult && wrongSet.has(name)) cls += " country-wrong country-dim";
       return `<path class="${cls}" d="${d}" data-country="${escAttr(name)}" />`;
     })
     .join("");
@@ -228,7 +231,11 @@ export function mountMap(container, opts) {
       if (af) { const [x, y] = project(af); lineSvg += markerSvg(x, y, "marker-correct"); }
     }
   } else {
-    // Selection phase: a marker on each picked country
+    // Selection phase: dim markers on earlier misses, bright on current pick
+    for (const g of wrongGuesses) {
+      const gf = centroidOf(g);
+      if (gf) { const [x, y] = project(gf); lineSvg += markerSvg(x, y, "marker-wrong marker-dim"); }
+    }
     for (const g of guesses) {
       const gf = centroidOf(g);
       if (gf) { const [x, y] = project(gf); lineSvg += markerSvg(x, y, "marker-selected"); }

@@ -1,11 +1,26 @@
-export const ROUND_SECONDS = 30;
+export const ROUND_SECONDS = 30;        // per clue
 export const ROUND_COUNT = 5;
-export const MAX_POINTS_PER_ROUND = 5000;
-export const DAILY_RESULT_PREFIX = "metaguessr.dailyResult.v1:";
+export const DAILY_RESULT_PREFIX = "metaguessr.dailyResult.v2:";
 
-// Distance scoring: points = MAX * exp(-distanceKm / SCORE_DECAY_KM).
-export const SCORE_DECAY_KM = 2000;
-export const MULTI_GUESS_PENALTY = 0.2;
+// Each round reveals up to 3 clues for one country: hard → medium → easy.
+// Guessing correctly on clue 1/2/3 scores this much; missing all three falls
+// back to distance scoring (base 5000).
+export const STAGE_POINTS = [9000, 7000, 5000];
+export const MAX_ROUND_POINTS = STAGE_POINTS[0];
+export const DISTANCE_MAX = 5000;
+export const SCORE_DECAY_KM = 2000;     // points = DISTANCE_MAX * exp(-km / this)
+
+// Category → difficulty tier. Clues are shown hardest first.
+export const TIER_BY_CATEGORY = {
+  "Poles": "hard", "License Plate": "hard", "Bollards": "hard", "Guardrails": "hard",
+  "Chevrons": "hard", "Milestones": "hard", "Cars": "hard", "Google Car": "hard",
+  "Driving Direction": "hard",
+  "Street Markings": "medium", "Street Name": "medium", "Street Sign": "medium",
+  "Signposts": "medium", "Flora": "medium", "Coverage": "medium", "Buildings": "medium",
+  "Other": "medium",
+  "Language": "easy", "Flags": "easy",
+};
+export const TIER_ORDER = ["hard", "medium", "easy"];
 
 // Each meta lists every country its visual tell applies to (1+). Near-identical
 // metas were grouped; tells shared by >5 countries (or generic non-tells like
