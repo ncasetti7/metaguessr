@@ -1,23 +1,12 @@
 export const ROUND_SECONDS = 30;        // per clue
 export const ROUND_COUNT = 5;
-export const DAILY_RESULT_PREFIX = "metaguessr.dailyResult.v3:";
+export const DAILY_RESULT_PREFIX = "metaguessr.dailyResult.v2:";
 
-// Each round reveals up to 5 clues for one country. Each clue shows a set of
-// metas (by tier); later clues show fewer, harder tells — so they pay more.
-//   clue 1: hard + medium + easy   clue 2: hard + medium + easy
-//   clue 3: hard + medium          clue 4: hard + medium
-//   clue 5: hard
-export const CLUE_TIERS = [
-  ["hard", "medium", "easy"],
-  ["hard", "medium", "easy"],
-  ["hard", "medium"],
-  ["hard", "medium"],
-  ["hard"],
-];
-// Points for a correct guess on each clue (base × the difficulty multiplier).
-// 9000, 9000, 7000×2, 7000×2, 5000×3. Missing all five → distance scoring.
-export const STAGE_POINTS = [9000, 9000, 14000, 14000, 15000];
-export const MAX_ROUND_POINTS = Math.max(...STAGE_POINTS);
+// Each round reveals up to 3 clues for one country: hard → medium → easy.
+// Guessing correctly on clue 1/2/3 scores this much; missing all three falls
+// back to distance scoring (base 5000).
+export const STAGE_POINTS = [9000, 7000, 5000];
+export const MAX_ROUND_POINTS = STAGE_POINTS[0];
 export const DISTANCE_MAX = 5000;
 export const SCORE_DECAY_KM = 2000;     // points = DISTANCE_MAX * exp(-km / this)
 
