@@ -1,4 +1,5 @@
 import {
+  CLUE_TIERS,
   DAILY_RESULT_PREFIX,
   DISTANCE_MAX,
   MAX_ROUND_POINTS,
@@ -8,13 +9,13 @@ import {
   SCORE_DECAY_KM,
   STAGE_POINTS,
   TIER_BY_CATEGORY,
-} from "./library.js?v=9";
+} from "./library.js?v=10";
 import {
   CLICKABLE_COUNTRIES,
   distanceBetween,
   loadWorld,
   mountMap,
-} from "./map.js?v=9";
+} from "./map.js?v=10";
 
 const app = document.getElementById("app");
 
@@ -124,8 +125,25 @@ function countryMetaIndex() {
   return idx;
 }
 
-function pickOne(arr, seed) {
-  return arr[Math.floor(mulberry32(seed >>> 0)() * arr.length)];
+// Build one round: each clue holds a meta per tier in CLUE_TIERS. Pools are
+// shuffled then cycled, so clues vary their metas (and reuse when a tier's pool
+// is small).
+function buildRound(name, idx, seed, i) {
+  const pools = {
+    hard: seededShuffle(idx[name].hard, seed ^ hashString("h" + i)),
+    medium: seededShuffle(idx[name].medium, seed ^ hashString("m" + i)),
+    easy: seededShuffle(idx[name].easy, seed ^ hashString("e" + i)),
+  };
+  const counter = { hard: 0, medium: 0, easy: 0 };
+  const clues = CLUE_TIERS.map((tiers) => ({
+    metas: tiers.map((t) => {
+      const pool = pools[t];
+      const meta = pool[counter[t] % pool.length];
+      counter[t] += 1;
+      return meta;
+    }),
+  }));
+  return { country: name, flag: NAME_TO_FLAG[name], clues, wrongGuesses: [] };
 }
 
 function buildSession(seed) {
@@ -134,16 +152,7 @@ function buildSession(seed) {
     (n) => idx[n] && idx[n].hard.length && idx[n].medium.length && idx[n].easy.length
   );
   const order = seededShuffle(eligible, seed).slice(0, Math.min(ROUND_COUNT, eligible.length));
-  return order.map((name, i) => ({
-    country: name,
-    flag: NAME_TO_FLAG[name],
-    clues: [
-      pickOne(idx[name].hard, seed ^ hashString("h" + i)),
-      pickOne(idx[name].medium, seed ^ hashString("m" + i)),
-      pickOne(idx[name].easy, seed ^ hashString("e" + i)),
-    ],
-    wrongGuesses: [],
-  }));
+  return order.map((name, i) => buildRound(name, idx, seed, i));
 }
 
 // ── Game flow ────────────────────────────────────────────────────────────────
@@ -205,28 +214,26 @@ function currentRound() {
   return state.session[state.roundIndex];
 }
 
-function clueAccepted(clue) {
-  return clue.countries.filter((c) => CLICKABLE_COUNTRIES.has(c.name)).map((c) => c.name);
-}
+const LAST_CLUE = STAGE_POINTS.length - 1;
 
 // Called by Submit, by the timer, and by Skip (guess may be null).
+// With several tells on screen the player triangulates the exact country, so a
+// guess is correct only when it matches the round's country.
 function resolveClue() {
   if (state.phase !== "playing") return;
   stopTimer();
 
   const round = currentRound();
-  const clue = round.clues[state.clueIndex];
-  const accepted = clueAccepted(clue);
   const guess = state.guess;
 
-  if (guess && accepted.includes(guess)) {
-    finishRound({ correct: true, points: STAGE_POINTS[state.clueIndex], distKm: 0, guess, clue });
+  if (guess === round.country) {
+    finishRound({ correct: true, points: STAGE_POINTS[state.clueIndex], distKm: 0, guess });
     return;
   }
 
   if (guess && !round.wrongGuesses.includes(guess)) round.wrongGuesses.push(guess);
 
-  if (state.clueIndex < 2) {
+  if (state.clueIndex < LAST_CLUE) {
     state.clueIndex += 1;
     state.guess = null;
     startClueTimer();
@@ -234,10 +241,10 @@ function resolveClue() {
     return;
   }
 
-  // Missed the final (easy) clue → distance from the last guess to the country.
+  // Missed the final clue → distance from the last guess to the country.
   const d = guess ? distanceBetween(state.features, guess, round.country) : null;
   const points = d != null && Number.isFinite(d) ? Math.round(DISTANCE_MAX * Math.exp(-d / SCORE_DECAY_KM)) : 0;
-  finishRound({ correct: false, points, distKm: d, guess, clue });
+  finishRound({ correct: false, points, distKm: d, guess });
 }
 
 function skipClue() {
@@ -245,20 +252,17 @@ function skipClue() {
   resolveClue();
 }
 
-function finishRound({ correct, points, distKm, guess, clue }) {
+function finishRound({ correct, points, distKm, guess }) {
   const round = currentRound();
   state.scores.push({
     country: round.country,
     flag: round.flag,
-    category: clue.category,
-    tier: TIER_BY_CATEGORY[clue.category],
     solvedClue: correct ? state.clueIndex : -1,
     cluesShown: state.clueIndex + 1,
     correct,
     points,
     distKm,
     guess,
-    acceptedCountries: clue.countries.filter((c) => CLICKABLE_COUNTRIES.has(c.name)),
   });
   if (state.roundIndex + 1 >= state.session.length) saveDailyResult();
   state.phase = "result";
@@ -313,7 +317,7 @@ function renderStart() {
       <section class="start-copy">
         <p class="eyebrow">Daily GeoGuessr Meta Quiz</p>
         <h1>MetaGuessr</h1>
-        <p>Each round reveals up to 3 clues for one country — a hard meta, then medium, then its flag. Name it on the fewest clues: ${STAGE_POINTS[0].toLocaleString()} / ${STAGE_POINTS[1].toLocaleString()} / ${STAGE_POINTS[2].toLocaleString()} pts, then distance-based. ${ROUND_COUNT} rounds, ${ROUND_SECONDS}s a clue.</p>
+        <p>Each round, name one country from its GeoGuessr tells. Five clues show fewer, harder metas as you go — so holding out pays more: ${STAGE_POINTS.map((p) => p.toLocaleString()).join(" → ")} pts, then distance-based. ${ROUND_COUNT} rounds, ${ROUND_SECONDS}s a clue.</p>
         ${result ? `
           <div class="already-played">
             <p class="eyebrow">Today's result</p>
@@ -393,10 +397,19 @@ function clueImageHtml(clue) {
   return `<img class="meta-image" src="${escAttr(clue.src)}" alt="" draggable="false" />`;
 }
 
+function metaCellHtml(meta) {
+  const tier = TIER_BY_CATEGORY[meta.category];
+  return `
+    <figure class="meta-cell">
+      <div class="meta-cell-img">${clueImageHtml(meta)}</div>
+      <figcaption>${TIER_LABEL[tier]} · ${escHtml(meta.category)}</figcaption>
+    </figure>`;
+}
+
 function renderPlay() {
   const round = currentRound();
   const clue = round.clues[state.clueIndex];
-  const tier = TIER_BY_CATEGORY[clue.category];
+  const worth = STAGE_POINTS[state.clueIndex];
 
   app.innerHTML = `
     <main class="game-screen">
@@ -406,8 +419,8 @@ function renderPlay() {
           <strong>${state.roundIndex + 1} / ${state.session.length}</strong>
         </div>
         <div class="hud-block hud-category">
-          <span>Clue ${state.clueIndex + 1}/3 · ${TIER_LABEL[tier]}</span>
-          <strong>${escHtml(clue.category)}</strong>
+          <span>Clue ${state.clueIndex + 1}/${STAGE_POINTS.length}</span>
+          <strong>Worth ${worth.toLocaleString()}</strong>
         </div>
         <div class="hud-block hud-timer ${state.remaining <= 10 ? "timer-urgent" : ""}">
           <span>Time</span>
@@ -416,15 +429,17 @@ function renderPlay() {
       </div>
 
       <div class="meta-image-wrap">
-        ${clueImageHtml(clue)}
+        <div class="meta-grid metas-${clue.metas.length}">
+          ${clue.metas.map(metaCellHtml).join("")}
+        </div>
       </div>
 
       <div class="map-panel">
-        ${round.wrongGuesses.length ? `<div class="clue-hint">Not ${round.wrongGuesses.map(escHtml).join(", ")} — here's an easier clue.</div>` : ""}
+        ${round.wrongGuesses.length ? `<div class="clue-hint">Not ${round.wrongGuesses.map(escHtml).join(", ")} — fewer, harder tells now (worth more).</div>` : ""}
         <div class="map-frame" data-map></div>
         <div class="map-footer">
           <span class="selected-label" data-selected-label></span>
-          ${state.clueIndex < 2 ? `<button class="skip-btn" data-skip>Skip clue</button>` : ""}
+          ${state.clueIndex < LAST_CLUE ? `<button class="skip-btn" data-skip>Skip clue</button>` : ""}
           <button class="submit-btn" data-submit ${state.guess ? "" : "disabled"}>Submit</button>
         </div>
       </div>
@@ -452,6 +467,18 @@ function renderResult() {
     ? `Solved on clue ${score.solvedClue + 1}`
     : score.guess ? "Missed" : "Time's up";
 
+  // Every distinct meta shown across the round's clues, ordered by tier.
+  const seen = new Set();
+  const distinct = [];
+  for (const clue of round.clues) {
+    for (const meta of clue.metas) {
+      const key = meta.id || meta.src || meta.flagImage;
+      if (!seen.has(key)) { seen.add(key); distinct.push(meta); }
+    }
+  }
+  const tierRank = { hard: 0, medium: 1, easy: 2 };
+  distinct.sort((a, b) => tierRank[TIER_BY_CATEGORY[a.category]] - tierRank[TIER_BY_CATEGORY[b.category]]);
+
   app.innerHTML = `
     <main class="game-screen result-view">
       <div class="result-scroll">
@@ -467,15 +494,15 @@ function renderResult() {
         <div class="result-map"><div class="map-frame" data-map></div></div>
 
         <div class="clues-gallery">
-          <p class="gallery-title">All clues for ${round.flag} ${escHtml(round.country)}</p>
-          ${round.clues.map((c, k) => {
-            const t = TIER_BY_CATEGORY[c.category];
+          <p class="gallery-title">Every meta for ${round.flag} ${escHtml(round.country)}</p>
+          ${distinct.map((m) => {
+            const t = TIER_BY_CATEGORY[m.category];
             return `
-              <div class="clue-card ${k === score.solvedClue ? "solved" : ""}">
-                <div class="clue-card-img">${clueImageHtml(c)}</div>
+              <div class="clue-card">
+                <div class="clue-card-img">${clueImageHtml(m)}</div>
                 <div class="clue-card-body">
-                  <span class="clue-card-tag">Clue ${k + 1} · ${TIER_LABEL[t]} · ${escHtml(c.category)}${k === score.solvedClue ? " · solved here" : ""}</span>
-                  <p>${escHtml(c.description || "")}</p>
+                  <span class="clue-card-tag">${TIER_LABEL[t]} · ${escHtml(m.category)}</span>
+                  <p>${escHtml(m.description || "")}</p>
                 </div>
               </div>`;
           }).join("")}
@@ -492,7 +519,7 @@ function renderResult() {
     guesses: score.guess ? [score.guess] : [],
     closestGuess: score.guess,
     nearestAnswer: round.country,
-    answerCountries: score.acceptedCountries.map((c) => c.name),
+    answerCountries: [round.country],
     interactive: false,
     viewRef: state.mapView,
     onPick: () => {},
