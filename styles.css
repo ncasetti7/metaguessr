@@ -235,6 +235,14 @@ h1 {
 
 .hud-category { flex: 1; }
 
+.mult-badge {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold-strong);
+  margin-left: 2px;
+}
+
 .hud-timer strong {
   color: var(--gold-strong);
   font-variant-numeric: tabular-nums;
